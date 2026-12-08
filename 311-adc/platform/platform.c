@@ -6,6 +6,9 @@
 #define LED_PIN PICO_DEFAULT_LED_PIN
 #define BUTTON_PIN 15u
 
+// вывод, через резистор заряжающий конденсатор RC-цепи
+#define CHARGE_PIN 22
+
 // вход АЦП: вывод GP26, канал 0
 #define ADC_PIN 26
 #define ADC_CHANNEL 0
@@ -20,7 +23,9 @@
 void platform_init(void)
 {
     stdio_init_all();
-    gpio_init_mask((1u << LED_PIN) | (1u << BUTTON_PIN));
+    gpio_init_mask((1u << LED_PIN) | (1u << BUTTON_PIN) | (1u << CHARGE_PIN));
+    gpio_put(CHARGE_PIN, false);
+    gpio_set_dir(CHARGE_PIN, GPIO_OUT);
     gpio_set_dir(LED_PIN, GPIO_OUT);
     gpio_pull_up(BUTTON_PIN);
 
@@ -32,6 +37,11 @@ void platform_init(void)
 void platform_led_set(bool on)
 {
     gpio_put(LED_PIN, on);
+}
+
+void platform_charge_set(bool on)
+{
+    gpio_put(CHARGE_PIN, on);
 }
 
 bool platform_button_read(void)
