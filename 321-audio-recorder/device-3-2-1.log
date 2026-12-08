@@ -1,0 +1,78 @@
+задание: 3.2.1
+проект: 321-audio-recorder
+устройство: 2e8a:000a
+серийный номер: E6616407E35E282B
+порт: /dev/ttys000
+начало: 2026-12-08T21:43:33
+   0.000 --> 
+   0.373 <-- inf main:26 es-recorder 1.0.0
+   0.532 --> help
+   0.532 <-- help
+   0.532 <-- help             list of commands
+   0.532 <-- info             device passport
+   0.532 <-- uptime           time since reset
+   0.532 <-- led_enable       turn the LED on
+   0.532 <-- led_disable      turn the LED off
+   0.532 <-- led_blink        blink the LED
+   0.532 <-- led_period       set blink period: led_period <period_ms>
+   0.532 <-- button           button state and press count
+   0.532 <-- get_voltage      voltage on GP26, ADC input 0
+   0.532 <-- get_temp         chip temperature, degrees Celsius
+   0.532 <-- charge_on        charge the RC circuit
+   0.532 <-- charge_off       discharge the RC circuit
+   0.532 <-- tm_start         start telemetry: tm_start [<period_ms>]
+   0.532 <-- tm_stop          stop telemetry
+   0.532 <-- timer_blink_start blink led by timer: timer_blink_start <period_ms>
+   0.532 <-- timer_blink_stop stop timer blink, number of toggles
+   0.587 <-- pi_start         start calculating pi: pi_start [<terms>]
+   0.587 <-- pi               pi calculation result or state
+   0.587 <-- profiling        stopwatch results
+   0.587 <-- profiling_reset  reset stopwatch results
+   1.577 --> info
+   1.627 <-- info
+   1.627 <-- name: es-recorder
+   1.627 <-- version: 1.0.0
+   1.627 <-- project: 321-audio-recorder
+   1.627 <-- repo: https://github.com/vladgerasimov94/es-student
+   1.627 <-- board: host-model
+   1.627 <-- serial: E6616407E35E282B
+   1.627 <-- chip: manufacturer 0x04d, part 0x0002, revision 2
+   1.627 <-- pico-sdk: host-model
+   2.617 --> timer_blink_start 250
+   2.672 <-- timer_blink_start 250
+   2.672 <-- timer_blink: started, period 250 ms
+   3.617 --> pi_start 3000000
+   3.667 <-- pi_start 3000000
+   3.667 <-- pi: started, 3000000 terms
+   4.625 --> uptime
+   4.680 <-- uptime
+   4.680 <-- uptime: 4269 ms
+   5.641 --> info
+   5.696 <-- info
+   5.696 <-- name: es-recorder
+   5.696 <-- version: 1.0.0
+   5.696 <-- project: 321-audio-recorder
+   5.696 <-- repo: https://github.com/vladgerasimov94/es-student
+   5.696 <-- board: host-model
+   5.696 <-- serial: E6616407E35E282B
+   5.696 <-- chip: manufacturer 0x04d, part 0x0002, revision 2
+   5.696 <-- pico-sdk: host-model
+   6.678 --> pi
+   6.733 <-- pi
+   6.733 <-- pi: running
+   8.715 --> timer_blink_stop
+   8.770 <-- timer_blink_stop
+   8.770 <-- timer_blink: stopped, 24 toggles
+   9.750 --> timer_blink_start 100
+   9.800 <-- timer_blink_start 100
+   9.800 <-- timer_blink: started, period 100 ms
+  11.766 --> timer_blink_stop
+  11.816 <-- timer_blink_stop
+  11.816 <-- timer_blink: stopped, 20 toggles
+  12.816 --> timer_blink_start 5
+  12.871 <-- timer_blink_start 5
+  12.871 <-- error: period_ms must be 10..60000
+  13.349 --> timer_blink_start
+  13.399 <-- timer_blink_start
+  13.399 <-- error: usage timer_blink_start <period_ms>
+итог: отправлено кадров 13, принято строк 58
