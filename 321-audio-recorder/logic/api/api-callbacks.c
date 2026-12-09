@@ -6,6 +6,7 @@
 #include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include "block-task/block-task.h"
 #include "button-task/button-task.h"
 #include "device/device.h"
 #include "firmware.h"
@@ -324,6 +325,53 @@ static void cmd_cap_dump(const command_t *command)
     }
 }
 
+static void print_dma_cap(const uint16_t *samples, uint32_t count, uint32_t time_us)
+{
+    uint16_t min_sample = samples[0];
+    uint16_t max_sample = samples[0];
+    uint32_t sum = 0;
+    for (uint32_t i = 0; i < count; i++)
+    {
+        if (samples[i] < min_sample)
+        {
+            min_sample = samples[i];
+        }
+        if (samples[i] > max_sample)
+        {
+            max_sample = samples[i];
+        }
+        sum += samples[i];
+    }
+
+    uint64_t expected_us = (uint64_t)count * 1000000 / PLATFORM_SAMPLE_RATE_HZ;
+    printf("dma_cap: %" PRIu32 " samples in %" PRIu32 " us, expected %" PRIu64
+           " us, min %u max %u mean %.1f\n",
+           count, time_us, expected_us, (unsigned)min_sample, (unsigned)max_sample,
+           (double)sum / count);
+}
+
+static void cmd_dma_cap(const command_t *command)
+{
+    uint32_t count;
+    if (command->argc != 1 || !parse_u32(command->argv[0], &count))
+    {
+        printf("error: usage dma_cap <N>\n");
+        return;
+    }
+
+    if (count == 0 || count > PLATFORM_BLOCK_MAX)
+    {
+        printf("error: N must be 1..8192\n");
+        return;
+    }
+
+    if (telemetry_task_get_state() == TELEMETRY_STATE_RUN ||
+        !block_task_start(count, print_dma_cap))
+    {
+        printf("error: adc busy\n");
+    }
+}
+
 static void cmd_profiling(const command_t *command)
 {
     (void)command;
@@ -367,6 +415,7 @@ const api_command_t api_commands[] = {
     { "timer_blink_stop", "stop timer blink, number of toggles", cmd_timer_blink_stop },
     { "cap_start", "capture ADC samples: cap_start <N> <period_us>", cmd_cap_start },
     { "cap_dump", "capture samples, intervals and handler time", cmd_cap_dump },
+    { "dma_cap", "capture an ADC block through DMA: dma_cap <N>", cmd_dma_cap },
     { "pi_start", "start calculating pi: pi_start [<terms>]", cmd_pi_start },
     { "pi", "pi calculation result or state", cmd_pi },
     { "profiling", "stopwatch results", cmd_profiling },

@@ -3,7 +3,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define PROFILING_STOPWATCH_COUNT 6
+#define PROFILING_STOPWATCH_COUNT 7
 
 typedef struct
 {
