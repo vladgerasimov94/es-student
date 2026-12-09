@@ -37,6 +37,7 @@ add_library(logic STATIC
     logic/api/api.c
     logic/api/api-callbacks.c
     logic/block-task/block-task.c
+    logic/stream-task/stream-task.c
     logic/button-task/button-task.c
     logic/led-task/led-task.c
     logic/pi-task/pi-task.c
