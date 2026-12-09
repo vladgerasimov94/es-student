@@ -408,6 +408,29 @@ static void cmd_stream_stop(const command_t *command)
            stream_task_get_frames(), stream_task_get_samples(), stream_task_get_overruns());
 }
 
+static void cmd_generate_tone(const command_t *command)
+{
+    uint32_t freq_hz;
+    if (command->argc != 1 || !parse_u32(command->argv[0], &freq_hz))
+    {
+        printf("error: usage generate_tone <Hz>\n");
+        return;
+    }
+    if (!platform_tone_set(freq_hz))
+    {
+        printf("error: Hz must be 0 or 20..20000\n");
+        return;
+    }
+    if (freq_hz == 0)
+    {
+        printf("tone: off\n");
+    }
+    else
+    {
+        printf("tone: %" PRIu32 " Hz\n", freq_hz);
+    }
+}
+
 static void cmd_profiling(const command_t *command)
 {
     (void)command;
@@ -451,6 +474,7 @@ const api_command_t api_commands[] = {
     { "timer_blink_stop", "stop timer blink, number of toggles", cmd_timer_blink_stop },
     { "cap_start", "capture ADC samples: cap_start <N> <period_us>", cmd_cap_start },
     { "cap_dump", "capture samples, intervals and handler time", cmd_cap_dump },
+    { "generate_tone", "PWM tone: generate_tone <Hz>, 0 to stop", cmd_generate_tone },
     { "stream_start", "start ADC stream: stream_start [8|16]", cmd_stream_start },
     { "stream_stop", "stop stream and report totals", cmd_stream_stop },
     { "dma_cap", "capture an ADC block through DMA: dma_cap <N>", cmd_dma_cap },

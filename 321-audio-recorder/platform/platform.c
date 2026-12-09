@@ -2,12 +2,20 @@
 
 #include <stddef.h>
 #include "hardware/adc.h"
+#include "hardware/clocks.h"
+#include "hardware/pwm.h"
 #include "hardware/dma.h"
 #include "hardware/irq.h"
 #include "pico/stdlib.h"
 
 #define LED_PIN PICO_DEFAULT_LED_PIN
 #define BUTTON_PIN 15u
+
+// вывод тона, его меандр делает модуль ШИМ
+#define TONE_PIN 20
+
+// счёт ШИМ тона: делитель приводит clk_sys к 1 МГц, счётчик считает микросекунды
+#define TONE_COUNT_HZ 1000000
 
 // вывод, через резистор заряжающий конденсатор RC-цепи
 #define CHARGE_PIN 22
@@ -250,6 +258,12 @@ void platform_init(void)
     gpio_set_dir(LED_PIN, GPIO_OUT);
     gpio_pull_up(BUTTON_PIN);
 
+    gpio_set_function(TONE_PIN, GPIO_FUNC_PWM);
+    uint tone_slice = pwm_gpio_to_slice_num(TONE_PIN);
+    pwm_set_clkdiv(tone_slice, (float)clock_get_hz(clk_sys) / TONE_COUNT_HZ);
+    pwm_set_gpio_level(TONE_PIN, 0);
+    pwm_set_enabled(tone_slice, true);
+
     adc_init();
     adc_gpio_init(ADC_PIN);
     adc_set_temp_sensor_enabled(true);
@@ -430,4 +444,21 @@ void platform_stream_release(void)
 uint32_t platform_stream_overruns(void)
 {
     return stream_overruns;
+}
+
+bool platform_tone_set(uint32_t freq_hz)
+{
+    if (freq_hz == 0)
+    {
+        pwm_set_gpio_level(TONE_PIN, 0);
+        return true;
+    }
+    if (freq_hz < 20 || freq_hz > 20000)
+    {
+        return false;
+    }
+    uint32_t period = TONE_COUNT_HZ / freq_hz;
+    pwm_set_wrap(pwm_gpio_to_slice_num(TONE_PIN), (uint16_t)(period - 1));
+    pwm_set_gpio_level(TONE_PIN, (uint16_t)(period / 2));
+    return true;
 }
