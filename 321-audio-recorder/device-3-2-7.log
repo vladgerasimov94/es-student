@@ -1,0 +1,69 @@
+задание: 3.2.7
+проект: 321-audio-recorder
+устройство: 2e8a:000a
+серийный номер: E6616407E35E282B
+порт: /dev/ttys000
+начало: 2026-12-09T19:32:37
+   0.000 --> 
+   0.540 --> help
+   0.541 <-- help
+   0.541 <-- help             list of commands
+   0.541 <-- info             device passport
+   0.541 <-- uptime           time since reset
+   0.541 <-- led_enable       turn the LED on
+   0.541 <-- led_disable      turn the LED off
+   0.541 <-- led_blink        blink the LED
+   0.541 <-- led_period       set blink period: led_period <period_ms>
+   0.541 <-- button           button state and press count
+   0.541 <-- get_voltage      voltage on GP26, ADC input 0
+   0.541 <-- get_temp         chip temperature, degrees Celsius
+   0.541 <-- charge_on        charge the RC circuit
+   0.541 <-- charge_off       discharge the RC circuit
+   0.541 <-- tm_start         start telemetry: tm_start [<period_ms>]
+   0.541 <-- tm_stop          stop telemetry
+   0.541 <-- timer_blink_start blink led by timer: timer_blink_start <period_ms>
+   0.541 <-- timer_blink_stop stop timer blink, number of toggles
+   0.541 <-- cap_start        capture ADC samples: cap_start <N> <period_us>
+   0.541 <-- cap_dump         capture samples, intervals and handler time
+   0.541 <-- mic_bias         microphone DC bias
+   0.541 <-- mic_level        microphone level: mic_level [<ms>]
+   0.541 <-- wdt_enable       enable watchdog: wdt_enable <timeout_ms>
+   0.541 <-- hang             stop the superloop until reset
+   0.541 <-- reset_reason     last reset cause and consecutive watchdog resets
+   0.541 <-- generate_tone    PWM tone: generate_tone <Hz>, 0 to stop
+   0.541 <-- stream_start     start ADC stream: stream_start [8|16]
+   0.541 <-- stream_stop      stop stream and report totals
+   0.596 <-- dma_cap          capture an ADC block through DMA: dma_cap <N>
+   0.596 <-- pi_start         start calculating pi: pi_start [<terms>]
+   0.596 <-- pi               pi calculation result or state
+   0.596 <-- profiling        stopwatch results
+   0.596 <-- profiling_reset  reset stopwatch results
+   1.585 --> info
+   1.639 <-- info
+   1.640 <-- name: es-recorder
+   1.640 <-- version: 1.0.0
+   1.640 <-- project: 321-audio-recorder
+   1.640 <-- repo: https://github.com/vladgerasimov94/es-student
+   1.640 <-- board: host-model
+   1.640 <-- serial: E6616407E35E282B
+   1.640 <-- chip: manufacturer 0x04d, part 0x0002, revision 2
+   1.640 <-- pico-sdk: host-model
+   2.600 --> mic_bias
+   2.655 <-- mic_bias
+   2.707 <-- mic: bias 1.250 V
+   3.133 --> mic_level
+   3.183 <-- mic_level
+   3.286 <-- mic: level 18.2 mV rms, peak 25.8 mV, 100 ms
+   3.671 --> mic_level 50
+   3.721 <-- mic_level 50
+   3.721 <-- mic: level 18.3 mV rms, peak 26.6 mV, 50 ms
+   4.216 --> mic_level 185
+   4.271 <-- mic_level 185
+   4.431 <-- mic: level 18.3 mV rms, peak 26.6 mV, 184 ms
+   4.756 --> mic_level 0
+   4.810 <-- mic_level 0
+   4.810 <-- error: ms must be 1..185
+   5.277 --> mic_level 200
+   5.332 <-- mic_level 200
+   5.332 <-- error: ms must be 1..185
+итог: отправлено кадров 9, принято строк 53
