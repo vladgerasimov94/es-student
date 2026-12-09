@@ -431,6 +431,40 @@ static void cmd_generate_tone(const command_t *command)
     }
 }
 
+static void cmd_hang(const command_t *command)
+{
+    printf("hang: superloop stopped\n");
+
+    // суперцикл больше не идёт, прерывания приходят как прежде
+    while (1)
+    {
+    }
+}
+
+static void cmd_wdt_enable(const command_t *command)
+{
+    uint32_t timeout_ms;
+    if (command->argc != 1 || !parse_u32(command->argv[0], &timeout_ms))
+    {
+        printf("error: usage wdt_enable <timeout_ms>\n");
+        return;
+    }
+    if (!platform_watchdog_enable(timeout_ms))
+    {
+        printf("error: timeout_ms must be 1..8388\n");
+        return;
+    }
+    printf("wdt: enabled, timeout %" PRIu32 " ms\n", timeout_ms);
+}
+
+static void cmd_reset_reason(const command_t *command)
+{
+    (void)command;
+    uint32_t restarts;
+    bool watchdog = platform_watchdog_caused_reset(&restarts);
+    printf("reset: %s, restarts %" PRIu32 "\n", watchdog ? "watchdog" : "other", restarts);
+}
+
 static void cmd_profiling(const command_t *command)
 {
     (void)command;
@@ -474,6 +508,9 @@ const api_command_t api_commands[] = {
     { "timer_blink_stop", "stop timer blink, number of toggles", cmd_timer_blink_stop },
     { "cap_start", "capture ADC samples: cap_start <N> <period_us>", cmd_cap_start },
     { "cap_dump", "capture samples, intervals and handler time", cmd_cap_dump },
+    { "wdt_enable", "enable watchdog: wdt_enable <timeout_ms>", cmd_wdt_enable },
+    { "hang", "stop the superloop until reset", cmd_hang },
+    { "reset_reason", "last reset cause and consecutive watchdog resets", cmd_reset_reason },
     { "generate_tone", "PWM tone: generate_tone <Hz>, 0 to stop", cmd_generate_tone },
     { "stream_start", "start ADC stream: stream_start [8|16]", cmd_stream_start },
     { "stream_stop", "stop stream and report totals", cmd_stream_stop },

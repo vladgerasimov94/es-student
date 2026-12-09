@@ -6,6 +6,7 @@
 #include "hardware/pwm.h"
 #include "hardware/dma.h"
 #include "hardware/irq.h"
+#include "hardware/watchdog.h"
 #include "pico/stdlib.h"
 
 #define LED_PIN PICO_DEFAULT_LED_PIN
@@ -249,8 +250,27 @@ void platform_write(const void *data, uint32_t bytes)
     stdio_put_string((const char *)data, (int)bytes, false, false);
 }
 
+// наибольший таймаут сторожевого таймера RP2040 (RP2040-E1)
+#define WATCHDOG_MAX_MS 8388
+
+static bool watchdog_reset;
+static uint32_t watchdog_restarts;
+
 void platform_init(void)
 {
+    // причина прошлого сброса; счётчик сбросов подряд хранит scratch-регистр 0,
+    // его не стирает сброс по сторожевому таймеру
+    watchdog_reset = watchdog_enable_caused_reboot();
+    if (watchdog_reset)
+    {
+        watchdog_hw->scratch[0]++;
+    }
+    else
+    {
+        watchdog_hw->scratch[0] = 0;
+    }
+    watchdog_restarts = watchdog_hw->scratch[0];
+
     stdio_init_all();
     gpio_init_mask((1u << LED_PIN) | (1u << BUTTON_PIN) | (1u << CHARGE_PIN));
     gpio_put(CHARGE_PIN, false);
@@ -461,4 +481,27 @@ bool platform_tone_set(uint32_t freq_hz)
     pwm_set_wrap(pwm_gpio_to_slice_num(TONE_PIN), (uint16_t)(period - 1));
     pwm_set_gpio_level(TONE_PIN, (uint16_t)(period / 2));
     return true;
+}
+
+bool platform_watchdog_enable(uint32_t timeout_ms)
+{
+    if (timeout_ms == 0 || timeout_ms > WATCHDOG_MAX_MS)
+    {
+        return false;
+    }
+
+    // true — не считать, пока ядро остановлено отладчиком
+    watchdog_enable(timeout_ms, true);
+    return true;
+}
+
+void platform_watchdog_feed(void)
+{
+    watchdog_update();
+}
+
+bool platform_watchdog_caused_reset(uint32_t *restarts)
+{
+    *restarts = watchdog_restarts;
+    return watchdog_reset;
 }
