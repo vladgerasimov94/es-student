@@ -69,3 +69,17 @@ void platform_uart_parity_set(platform_uart_t uart, platform_parity_t parity);
 
 // прерывание приёма UART0: принятые байты забирает обработчик
 void platform_uart_rx_irq_set(bool on);
+
+// частота отсчётов АЦП в блоке: предел модуля, 96 тактов clk_adc на отсчёт
+#define PLATFORM_SAMPLE_RATE_HZ 500000
+
+// блок count отсчётов GP26 через DMA, о конце сообщает прерывание DMA;
+// false — АЦП занят или count больше PLATFORM_BLOCK_MAX
+// 8,2 мс линии: символ на 9600 бит/с длится 1 мс
+#define PLATFORM_BLOCK_MAX 4096
+bool platform_block_start(uint32_t count);
+bool platform_block_done(void);
+const uint16_t *platform_block_samples(void);
+
+// время захвата блока, от запуска АЦП до последнего отсчёта
+uint32_t platform_block_time_us(void);

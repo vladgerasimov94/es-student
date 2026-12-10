@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "edge-task/edge-task.h"
+#include "block-task/block-task.h"
 #include "uart-task/uart-task.h"
 #include "button-task/button-task.h"
 #include "device/device.h"
@@ -15,6 +16,17 @@
 #include "pi-task/pi-task.h"
 #include "profiling/profiling.h"
 #include "systime/systime.h"
+
+static bool scope_active;
+
+static bool scope_reserves_uart(void)
+{
+    if (scope_active)
+    {
+        printf("error: uart is busy\n");
+    }
+    return scope_active;
+}
 
 #define PI_DEFAULT_TERMS 1000000u
 
@@ -180,6 +192,11 @@ static void print_edge(platform_line_mode_t mode, bool ok, uint32_t rise_us, uin
 
 static void cmd_edge(const command_t *command)
 {
+    if (scope_active)
+    {
+        printf("error: adc busy\n");
+        return;
+    }
     platform_line_mode_t mode;
     if (command->argc != 1)
     {
@@ -251,6 +268,10 @@ static void print_echo(const uint8_t *data, size_t size, uint32_t errors)
 
 static void cmd_loop(const command_t *command)
 {
+    if (scope_reserves_uart())
+    {
+        return;
+    }
     if (command->argc != 1 ||
         (strcmp(command->argv[0], "internal") != 0 && strcmp(command->argv[0], "pins") != 0))
     {
@@ -279,6 +300,10 @@ static bool text_argument(const command_t *command, const char *name, size_t *si
 
 static void cmd_echo(const command_t *command)
 {
+    if (scope_reserves_uart())
+    {
+        return;
+    }
     size_t size;
     if (!text_argument(command, "echo", &size))
     {
@@ -319,6 +344,10 @@ static void print_link_forth(const uint8_t *data, size_t size, uint32_t errors)
 
 static void cmd_link(const command_t *command)
 {
+    if (scope_reserves_uart())
+    {
+        return;
+    }
     size_t size;
     if (!text_argument(command, "link", &size))
     {
@@ -355,6 +384,10 @@ static bool parse_i32(const char *text, int32_t *value)
 
 static void cmd_baud_shift(const command_t *command)
 {
+    if (scope_reserves_uart())
+    {
+        return;
+    }
     int32_t percent;
     if (command->argc != 1 || !parse_i32(command->argv[0], &percent))
     {
@@ -381,6 +414,10 @@ static void print_text(const uint8_t *data, size_t size, uint32_t errors)
 
 static void cmd_text(const command_t *command)
 {
+    if (scope_reserves_uart())
+    {
+        return;
+    }
     (void)command;
     if (!uart_task_start(PLATFORM_UART1, PLATFORM_UART0,
                          (const uint8_t *)text_line, sizeof(text_line) - 1, print_text))
@@ -412,6 +449,10 @@ static bool parse_parity(const char *text, platform_parity_t *parity)
 
 static void cmd_parity(const command_t *command)
 {
+    if (scope_reserves_uart())
+    {
+        return;
+    }
     platform_parity_t rx, tx;
     if (command->argc != 2 || !parse_parity(command->argv[0], &rx) ||
         !parse_parity(command->argv[1], &tx))
@@ -444,6 +485,10 @@ static void print_block(const uint8_t *data, size_t size, uint32_t errors)
 
 static void cmd_block(const command_t *command)
 {
+    if (scope_reserves_uart())
+    {
+        return;
+    }
     if (command->argc != 1 ||
         (strcmp(command->argv[0], "irq") != 0 && strcmp(command->argv[0], "poll") != 0))
     {
@@ -472,6 +517,104 @@ static void cmd_block(const command_t *command)
     block_active = true;
 }
 
+// осциллограмма команды scope: блок АЦП на 8,2 мс и текст, который
+// помещается в него на самой медленной скорости
+#define SCOPE_SAMPLES PLATFORM_BLOCK_MAX
+#define SCOPE_BAUD_MIN 9600
+#define SCOPE_TEXT_MAX 4
+
+static uint32_t scope_baud;
+static uint8_t scope_rx[UART_TASK_MAX];
+static size_t scope_rx_size;
+static uint32_t scope_errors;
+static bool scope_rx_ready;
+static const uint16_t *scope_samples;
+static uint32_t scope_count;
+
+void api_scope_handle(void)
+{
+    // Обе задачи могут стать готовыми на одной итерации суперцикла.
+    if (!scope_active || !scope_rx_ready || scope_samples == NULL)
+    {
+        return;
+    }
+    platform_uart_baud_set(PLATFORM_UART0, UART_BASE_BAUD);
+    platform_uart_baud_set(PLATFORM_UART1, UART_BASE_BAUD);
+    printf("scope: %" PRIu32 " samples, %u Hz, %" PRIu32 " baud, uart1 ",
+           scope_count, PLATFORM_SAMPLE_RATE_HZ, scope_baud);
+    print_bytes(scope_rx, scope_rx_size);
+    putchar(' ');
+    print_errors(scope_errors);
+    putchar('\n');
+    for (uint32_t i = 0; i < scope_count; i++)
+    {
+        printf("%u%c", scope_samples[i], (i + 1) % 16 == 0 ? '\n' : ' ');
+    }
+    printf("scope: end\n");
+    scope_active = false;
+}
+
+static void print_scope_rx(const uint8_t *data, size_t size, uint32_t errors)
+{
+    memcpy(scope_rx, data, size);
+    scope_rx_size = size;
+    scope_errors = errors;
+    scope_rx_ready = true;
+}
+
+static void print_scope(const uint16_t *samples, uint32_t count, uint32_t time_us)
+{
+    (void)time_us;
+    scope_samples = samples;
+    scope_count = count;
+}
+
+static void cmd_scope(const command_t *command)
+{
+    uint32_t baud;
+    if (command->argc != 2 || !parse_u32(command->argv[0], &baud) ||
+        baud < SCOPE_BAUD_MIN || baud > UART_BASE_BAUD ||
+        strlen(command->argv[1]) == 0 || strlen(command->argv[1]) > SCOPE_TEXT_MAX)
+    {
+        printf("error: usage scope <baud> <text>\n");
+        return;
+    }
+    if (scope_active || edge_task_busy())
+    {
+        printf("error: adc busy\n");
+        return;
+    }
+    if (uart_task_busy())
+    {
+        printf("error: uart is busy\n");
+        return;
+    }
+
+    platform_uart_baud_set(PLATFORM_UART0, baud);
+    platform_uart_baud_set(PLATFORM_UART1, baud);
+    scope_baud = baud;
+    scope_rx_ready = false;
+    scope_samples = NULL;
+    if (!block_task_start(SCOPE_SAMPLES, print_scope))
+    {
+        platform_uart_baud_set(PLATFORM_UART0, UART_BASE_BAUD);
+        platform_uart_baud_set(PLATFORM_UART1, UART_BASE_BAUD);
+        printf("error: adc busy\n");
+        return;
+    }
+    scope_active = true;
+    // Занятость проверена до запуска АЦП; задачи запускаются только из суперцикла.
+    if (!uart_task_start(PLATFORM_UART0, PLATFORM_UART1,
+                         (const uint8_t *)command->argv[1], strlen(command->argv[1]), print_scope_rx))
+    {
+        // Захват завершится обычным путём и восстановит скорости.
+        scope_rx_size = 0;
+        scope_errors = 0;
+        scope_rx_ready = true;
+        printf("error: uart is busy\n");
+    }
+}
+
 static void cmd_profiling(const command_t *command)
 {
     (void)command;
@@ -498,6 +641,7 @@ static void cmd_profiling_reset(const command_t *command)
 }
 
 const api_command_t api_commands[] = {
+    { "scope", "UART0 line on ADC: scope <baud> <text>", cmd_scope },
     { "block", "64 bytes from UART1 to UART0: block irq|poll", cmd_block },
     { "link", "text from UART0 to UART1 and back: link <text>", cmd_link },
     { "baud_shift", "shift UART1 baud rate: baud_shift <percent>", cmd_baud_shift },

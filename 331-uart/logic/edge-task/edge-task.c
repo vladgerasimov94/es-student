@@ -92,3 +92,8 @@ void edge_task_handle(void)
         break;
     }
 }
+
+bool edge_task_busy(void)
+{
+    return state != IDLE;
+}
