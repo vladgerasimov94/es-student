@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "edge-task/edge-task.h"
+#include "uart-task/uart-task.h"
 #include "button-task/button-task.h"
 #include "device/device.h"
 #include "firmware.h"
@@ -204,6 +205,82 @@ static void cmd_edge(const command_t *command)
     }
 }
 
+#define ECHO_MAX_LENGTH 32
+
+static void print_bytes(const uint8_t *data, size_t size)
+{
+    for (size_t i = 0; i < size; i++)
+    {
+        putchar(isprint(data[i]) ? data[i] : '.');
+    }
+}
+
+static void print_errors(uint32_t errors)
+{
+    printf("err:");
+    if (errors == 0)
+    {
+        printf(" none");
+    }
+    if (errors & PLATFORM_UART_FE)
+    {
+        printf(" FE");
+    }
+    if (errors & PLATFORM_UART_PE)
+    {
+        printf(" PE");
+    }
+    if (errors & PLATFORM_UART_BE)
+    {
+        printf(" BE");
+    }
+    if (errors & PLATFORM_UART_OE)
+    {
+        printf(" OE");
+    }
+}
+
+static void print_echo(const uint8_t *data, size_t size, uint32_t errors)
+{
+    printf("rx: ");
+    print_bytes(data, size);
+    putchar(' ');
+    print_errors(errors);
+    putchar('\n');
+}
+
+static void cmd_loop(const command_t *command)
+{
+    if (command->argc != 1 ||
+        (strcmp(command->argv[0], "internal") != 0 && strcmp(command->argv[0], "pins") != 0))
+    {
+        printf("error: usage loop internal|pins\n");
+        return;
+    }
+    platform_uart_loop_set(strcmp(command->argv[0], "internal") == 0);
+    printf("loop: %s\n", command->argv[0]);
+}
+
+static void cmd_echo(const command_t *command)
+{
+    if (command->argc != 1)
+    {
+        printf("error: usage echo <text>\n");
+        return;
+    }
+    size_t size = strlen(command->argv[0]);
+    if (size > ECHO_MAX_LENGTH)
+    {
+        printf("error: text longer than 32\n");
+        return;
+    }
+    if (!uart_task_start(PLATFORM_UART0, PLATFORM_UART0,
+                         (const uint8_t *)command->argv[0], size, print_echo))
+    {
+        printf("error: uart is busy\n");
+    }
+}
+
 static void cmd_profiling(const command_t *command)
 {
     (void)command;
@@ -230,6 +307,8 @@ static void cmd_profiling_reset(const command_t *command)
 }
 
 const api_command_t api_commands[] = {
+    { "loop", "UART0 loopback: loop internal|pins", cmd_loop },
+    { "echo", "text through UART0 and back: echo <text>", cmd_echo },
     { "edge", "rise and fall of the RC line: edge pp|od", cmd_edge },
     { "info", "device passport", cmd_info },
     { "uptime", "time since reset", cmd_uptime },
